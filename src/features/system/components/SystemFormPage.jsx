@@ -167,7 +167,7 @@ function GenericForm({ config, row, onSuccess, onCancel }) {
   };
 
   return (
-    <form className="stack" onSubmit={handleSubmit}>
+    <form className="stack" onSubmit={handleSubmit} autoComplete="off">
       {error && <Alert>{error}</Alert>}
 
       {/* Inputs flow in a responsive grid; on/off flags gather below them. */}
@@ -218,6 +218,9 @@ function GenericForm({ config, row, onSuccess, onCancel }) {
               label={field.label}
               type={field.type === "text-list" ? "text" : field.type}
               icon={field.type === "password" ? "lock" : undefined}
+              // A form for someone else's account: keep the browser from
+              // filling in the signed-in System user's saved login.
+              autoComplete={field.type === "password" ? "new-password" : "off"}
               placeholder={isEdit && field.type === "password" ? "Leave blank to keep current password" : undefined}
               hint={field.type === "text-list" ? "Separate values with commas." : undefined}
               required={isEdit && field.type === "password" ? false : field.required}
