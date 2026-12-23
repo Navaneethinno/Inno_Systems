@@ -13,6 +13,7 @@ import { RowActions } from "./RowActions";
 import { API } from "../../../api/endpoints";
 import { identifierCodes, identifierObject, languageCodes, languageObject } from "../../../lib/institutionShape";
 import { statusCode } from "../../../lib/statusCodes";
+import { databaseService, findDatabaseField, getInstitution, getInstitutionOptions } from "../services/databaseService";
 
 // Per SYSTEM_API_GUIDE.md's example, values are uppercase (e.g. "MOBILE").
 const LOGIN_IDENTIFIERS = ["USERNAME", "EMAIL", "MOBILE"];
@@ -89,6 +90,40 @@ function InstitutionForm({ row, onSuccess, onCancel }) {
   const [languages, setLanguages] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
+  // Admin 50: which database the institution's data is on. The field comes
+  // from /institution/profile/options (none = one database: hide it). It's
+  // chosen on add and fixed after — an edit reads it from get, shows it
+  // read-only and never sends it.
+  const [databaseField, setDatabaseField] = useState(null);
+  const [database, setDatabase] = useState("");
+  const [lockedFields, setLockedFields] = useState([]);
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  useEffect(() => {
+    let cancelled = false;
+    getInstitutionOptions()
+      .then((options) => {
+        if (cancelled) return;
+        const field = findDatabaseField(options);
+        setDatabaseField(field);
+        if (field && !isEdit) setDatabase((prev) => prev || field.default || "");
+      })
+      .catch(() => !cancelled && setDatabaseField(null));
+    if (isEdit) {
+      getInstitution(rowValue(row))
+        .then((rec) => {
+          if (cancelled || !rec) return;
+          if (rec.database) setDatabase(rec.database);
+          if (Array.isArray(rec.locked_fields)) setLockedFields(rec.locked_fields);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+    // row is fixed for this form instance (a new modal mounts per row).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEdit]);
 
   useEffect(() => {
     let cancelled = false;
@@ -137,6 +172,7 @@ function InstitutionForm({ row, onSuccess, onCancel }) {
     e?.preventDefault();
     setIsSaving(true);
     setError(null);
+    setFieldErrors({});
     try {
       // The stored shapes, as the backend asks: language as
       // { default, supported } and login identifiers as lowercase flags.
@@ -163,16 +199,24 @@ function InstitutionForm({ row, onSuccess, onCancel }) {
         txn_pin_length: Math.max(0, Number(values.txn_pin_length) || 0),
         is_same_login_txn_pin_allowed: values.is_same_login_txn_pin_allowed,
         ...(asDraft || isDraft ? { is_draft: true } : {}),
+        // On add only (a draft's database is fixed too); never on edit.
+        ...(!isEdit && databaseField && database ? { database } : {}),
       };
 
       if (isEdit) {
         await systemService.editInstitution({ id: rowValue(row), ...payload });
         if (isDraft && !asDraft) await systemService.submitInstitution(rowValue(row));
       } else {
-        await systemService.addInstitution(payload);
+        const created = await systemService.addInstitution(payload);
+        // A new institution on another database joins the session's list.
+        databaseService.noteAdded(rowValue(created ?? {})).catch(() => {});
       }
       onSuccess();
     } catch (err) {
+      // Field problems ({ field, message }) show at their field.
+      const problems = err.data?.[0]?.problems ?? (Array.isArray(err.data) ? [] : err.data?.problems) ?? [];
+      const byField = Object.fromEntries(problems.filter((p) => p?.field).map((p) => [p.field, p.message || p.remark]));
+      setFieldErrors(byField);
       setError(err.message);
     } finally {
       setIsSaving(false);
@@ -202,6 +246,23 @@ function InstitutionForm({ row, onSuccess, onCancel }) {
             value={values.timezone}
             onChange={(e) => set("timezone", e.target.value)}
           />
+          {databaseField && (
+            <Select
+              label={databaseField.label || "Database"}
+              required={!isEdit && Boolean(databaseField.required)}
+              disabled={isEdit || lockedFields.includes("database")}
+              hint={
+                isEdit
+                  ? "Fixed when the institution was added."
+                  : databaseField.help || "Where the institution's data is kept. It cannot be changed once the institution is added."
+              }
+              error={fieldErrors.database}
+              placeholder={isEdit && !database ? "Loading…" : undefined}
+              options={(databaseField.options ?? []).map((o) => ({ value: o.value, label: o.label ?? o.value }))}
+              value={database}
+              onChange={(e) => setDatabase(e.target.value)}
+            />
+          )}
         </div>
       </section>
 

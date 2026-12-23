@@ -8,6 +8,9 @@ import { Select } from "../../../components/ui/Select";
 import { TextField } from "../../../components/ui/TextField";
 import { accessService } from "../services/accessService";
 import { formatIst } from "../../../lib/istTime";
+import { databaseService } from "../../system/services/databaseService";
+import { ALL_INSTITUTIONS, InstitutionFilter, SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useSeparateInstitutions } from "../../../hooks/useSeparateInstitutions";
 import "./AccessPolicy.css";
 
 const PORTALS = [
@@ -88,14 +91,42 @@ export function AccessPolicyPage() {
 function InstitutionsList({ onEdit }) {
   const [rows, setRows] = useState(null);
   const [error, setError] = useState("");
+  // Admin 50: list answers for the main database's institutions; an
+  // institution on another database still has a row there, but always as
+  // Open. Its real rule comes from get, so the page waits for those answers
+  // rather than show a restricted institution as Open.
   useEffect(() => {
-    accessService
-      .list()
-      .then(setRows)
-      .catch((e) => {
+    let live = true;
+    (async () => {
+      try {
+        const [listed, { separate }] = await Promise.all([
+          accessService.list(),
+          databaseService.load().catch(() => ({ separate: [] })),
+        ]);
+        const fixed = await Promise.all(
+          separate.map((s) =>
+            accessService
+              .get(s.id)
+              .then((row) => row ?? null)
+              .catch(() => null)
+          )
+        );
+        const byId = new Map(fixed.filter(Boolean).map((r) => [Number(r.inst_profile_id), r]));
+        const merged = listed.map((r) => byId.get(Number(r.inst_profile_id)) ?? r);
+        // One that list didn't return at all is added.
+        byId.forEach((r, id) => {
+          if (!merged.some((m) => Number(m.inst_profile_id) === id)) merged.push(r);
+        });
+        if (live) setRows(merged);
+      } catch (e) {
+        if (!live) return;
         setError(errorOf(e));
         setRows([]);
-      });
+      }
+    })();
+    return () => {
+      live = false;
+    };
   }, []);
   const of = (row, code) => (row.portals ?? []).find((p) => p.portal === code);
   return (
@@ -384,12 +415,14 @@ function Refusals() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [instProfileId, setInstProfileId] = useState(ALL_INSTITUTIONS);
+  const { separate } = useSeparateInstitutions();
   useEffect(() => {
     let live = true;
     setData(null);
     setError("");
     accessService
-      .refusals({ ...setOnly(filters), page, limit: 50 })
+      .refusals({ ...setOnly(filters), ...(instProfileId ? { inst_profile_id: Number(instProfileId) } : {}), page, limit: 50 })
       .then((d) => live && setData(d))
       .catch((e) => {
         if (!live) return;
@@ -399,7 +432,7 @@ function Refusals() {
     return () => {
       live = false;
     };
-  }, [filters, page]);
+  }, [filters, page, instProfileId]);
   const set = (key) => (e) => {
     setFilters((f) => ({ ...f, [key]: e.target.value }));
     setPage(1);
@@ -407,11 +440,28 @@ function Refusals() {
   return (
     <div className="acc__stack">
       <div className="acc__filters">
+        <InstitutionFilter
+          asField
+          value={instProfileId}
+          onChange={(v) => {
+            setInstProfileId(v);
+            setPage(1);
+          }}
+        />
         <Select label="Portal" value={filters.portal} onChange={set("portal")} options={[{ value: "", label: "Any portal" }, ...PORTALS.map(([value, label]) => ({ value, label }))]} />
         <Select label="Reason" value={filters.reason} onChange={set("reason")} options={REASONS.map(([value, label]) => ({ value, label }))} />
         <TextField type="date" label="From" value={filters.from} max={filters.to || undefined} onChange={set("from")} />
         <TextField type="date" label="To" value={filters.to} min={filters.from || undefined} onChange={set("to")} />
       </div>
+      {!instProfileId && (
+        <SeparateInstitutionsNote
+          separate={separate}
+          onSelect={(v) => {
+            setInstProfileId(v);
+            setPage(1);
+          }}
+        />
+      )}
       <DataTable
         isLoading={!data}
         error={error}
@@ -539,12 +589,14 @@ function History() {
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [instProfileId, setInstProfileId] = useState(ALL_INSTITUTIONS);
+  const { separate } = useSeparateInstitutions();
   useEffect(() => {
     let live = true;
     setData(null);
     setError("");
     accessService
-      .history({ ...setOnly(filters), page, limit: 50 })
+      .history({ ...setOnly(filters), ...(instProfileId ? { inst_profile_id: Number(instProfileId) } : {}), page, limit: 50 })
       .then((d) => live && setData(d))
       .catch((e) => {
         if (!live) return;
@@ -554,7 +606,7 @@ function History() {
     return () => {
       live = false;
     };
-  }, [filters, page]);
+  }, [filters, page, instProfileId]);
   const set = (key) => (e) => {
     setFilters((f) => ({ ...f, [key]: e.target.value }));
     setPage(1);
@@ -562,10 +614,27 @@ function History() {
   return (
     <div className="acc__stack">
       <div className="acc__filters">
+        <InstitutionFilter
+          asField
+          value={instProfileId}
+          onChange={(v) => {
+            setInstProfileId(v);
+            setPage(1);
+          }}
+        />
         <Select label="Portal" value={filters.portal} onChange={set("portal")} options={[{ value: "", label: "Any portal" }, ...PORTALS.map(([value, label]) => ({ value, label }))]} />
         <TextField type="date" label="From" value={filters.from} max={filters.to || undefined} onChange={set("from")} />
         <TextField type="date" label="To" value={filters.to} min={filters.from || undefined} onChange={set("to")} />
       </div>
+      {!instProfileId && (
+        <SeparateInstitutionsNote
+          separate={separate}
+          onSelect={(v) => {
+            setInstProfileId(v);
+            setPage(1);
+          }}
+        />
+      )}
       <DataTable
         isLoading={!data}
         error={error}

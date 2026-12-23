@@ -829,3 +829,19 @@ button.stat-card:hover {
     margin-bottom: 8px;
   }
 }
+
+/* ---------- Institution scope note (institutions on another database) ---------- */
+.scope-note__link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.scope-note__link:hover {
+  opacity: 0.8;
+}

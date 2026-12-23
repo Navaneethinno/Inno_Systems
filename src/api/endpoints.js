@@ -42,6 +42,8 @@ export const API = {
 
   INSTITUTION: {
     GET_ACTIVE: "/institution/profile/get_active",
+    GET: "/institution/profile/get",
+    OPTIONS: "/institution/profile/options",
     LIST: "/institution/profile/list",
     SUBMIT: "/institution/profile/submit",
     ADD: "/system/institution/profile/add",

@@ -139,6 +139,8 @@ function envelopeError(response) {
     message: body.message || body.remark || "Something went wrong. Please try again.",
     status: response.status,
     code: body.code,
+    errorCode: body.error_code,
+    data: body.data,
   });
 }
 
@@ -148,5 +150,7 @@ function normalizeError(error) {
     message: data?.message || data?.remark || error.message || "Something went wrong. Please try again.",
     status: error.response?.status,
     code: data?.code,
+    errorCode: data?.error_code,
+    data: data?.data,
   });
 }

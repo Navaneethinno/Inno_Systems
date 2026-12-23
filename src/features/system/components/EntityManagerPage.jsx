@@ -30,6 +30,9 @@ import { useServerList } from "../../../hooks/useServerList";
  * refetches when another user/tab changes it — see the Live Menu Updates
  * via WebSocket handoff doc.
  *
+ * `params` (stable object) adds fixed list fields, e.g. { inst_profile_id };
+ * `scope` is rendered above the toolbar (the Institution filter and note).
+ *
  * `formWidth` sets the add modal's max width (the Institution form is wide).
  */
 export function EntityManagerPage({
@@ -43,11 +46,13 @@ export function EntityManagerPage({
   actions,
   livePath,
   formWidth = 640,
+  params,
+  scope,
 }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const { rows, pagination, counts, page, setPage, filter, changeFilter, query, setQuery, search, isLoading, error, refresh, fetchPage } =
-    useServerList(listPath);
+    useServerList(listPath, params);
 
   useLiveList(livePath, refresh);
 
@@ -73,6 +78,8 @@ export function EntityManagerPage({
           </>
         }
       />
+
+      {scope}
 
       <div className="toolbar">
         <TableSearchBar value={query} onChange={setQuery} placeholder={`Search ${title.toLowerCase()}…`} />

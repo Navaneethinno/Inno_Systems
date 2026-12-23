@@ -12,6 +12,8 @@ import { EmptyState } from "../../../components/ui/EmptyState";
 import { Alert } from "../../../components/ui/Alert";
 import { EntityManagerPage } from "./EntityManagerPage";
 import { RowActions } from "./RowActions";
+import { InstitutionFilter, SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useInstitutionScope } from "../../../hooks/useInstitutionScope";
 
 function defaultValue(field) {
   if (field.default !== undefined) return field.default;
@@ -38,10 +40,19 @@ function GenericForm({ config, row, onSuccess, onCancel }) {
   const isEdit = Boolean(row);
   const [values, setValues] = useState(() => (isEdit ? editValues(config.fields, row) : emptyValues(config.fields)));
   const [optionRows, setOptionRows] = useState({});
+  const [scopedRows, setScopedRows] = useState({}); // field -> rows for the chosen institution
+  const [scopedLoading, setScopedLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState(null);
 
-  const selectFields = useMemo(() => config.fields.filter((f) => f.type === "select" && f.source), [config.fields]);
+  const selectFields = useMemo(
+    () => config.fields.filter((f) => f.type === "select" && f.source && !f.source.byInstitution),
+    [config.fields]
+  );
+  const scopedFields = useMemo(
+    () => config.fields.filter((f) => f.type === "select" && f.source?.byInstitution),
+    [config.fields]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -62,15 +73,48 @@ function GenericForm({ config, row, onSuccess, onCancel }) {
     };
   }, [selectFields]);
 
+  // Profiles and password policies are asked for the chosen institution
+  // (wherever its database is), when it's picked and when an edit opens.
+  const instId = values.inst_profile_id;
+  useEffect(() => {
+    if (!instId || scopedFields.length === 0) {
+      setScopedRows({});
+      return undefined;
+    }
+    let cancelled = false;
+    setScopedLoading(true);
+    Promise.all(
+      scopedFields.map(async (field) => {
+        try {
+          return [field.name, await systemService[field.source.method](instId)];
+        } catch {
+          return [field.name, []];
+        }
+      })
+    ).then((entries) => {
+      if (cancelled) return;
+      setScopedRows(Object.fromEntries(entries));
+      setScopedLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [instId, scopedFields]);
+
   // `sameInstitution`: profiles and password policies belong to one
   // institution (seven policies are all named DEFAULT), so only the chosen
   // institution's live ones are offered. `labelKey` names the option text.
   const optionsFor = (field) => {
     if (field.staticOptions) return field.staticOptions;
-    let rows = optionRows[field.name] ?? [];
+    let rows = field.source?.byInstitution ? scopedRows[field.name] ?? [] : optionRows[field.name] ?? [];
     if (field.sameInstitution) {
       const inst = Number(values.inst_profile_id);
-      rows = rows.filter((r) => Number(r.inst_profile_id) === inst && (r.status == null || Number(r.status) === 1));
+      // Rows already scoped by the server may not carry inst_profile_id or
+      // status (a policy's dropdown view) — filter only on what's there.
+      rows = rows.filter(
+        (r) =>
+          (r.inst_profile_id == null || Number(r.inst_profile_id) === inst) && (r.status == null || Number(r.status) === 1)
+      );
     }
     return rows.map((r) => ({ value: rowValue(r), label: (field.labelKey && r[field.labelKey]) || rowLabel(r) }));
   };
@@ -139,7 +183,11 @@ function GenericForm({ config, row, onSuccess, onCancel }) {
                 placeholder={
                   field.sameInstitution && !values.inst_profile_id
                     ? "Select the institution first"
-                    : `Select ${field.label.toLowerCase()}`
+                    : field.source?.byInstitution && scopedLoading
+                      ? "Loading…"
+                      : field.sameInstitution && optionsFor(field).length === 0
+                        ? `No ${field.label.toLowerCase()} for this institution`
+                        : `Select ${field.label.toLowerCase()}`
                 }
                 disabled={field.sameInstitution && !values.inst_profile_id}
                 options={optionsFor(field)}
@@ -218,6 +266,7 @@ export function SystemFormPage() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const scope = useInstitutionScope();
 
   if (!config) {
     return <EmptyState icon="alert" title="Not found" message={`Unknown form "${formKey}".`} />;
@@ -251,6 +300,15 @@ export function SystemFormPage() {
         columns={config.columns}
         listPath={config.listPath}
         livePath={config.livePath}
+        params={config.institutionFilter ? scope.params : undefined}
+        scope={
+          config.institutionFilter && (
+          <>
+            <InstitutionFilter value={scope.instProfileId} onChange={scope.setInstProfileId} />
+            <SeparateInstitutionsNote separate={scope.missing} onSelect={scope.setInstProfileId} />
+          </>
+          )
+        }
         renderForm={({ onSuccess, onCancel }) => (
           <GenericForm config={config} onSuccess={onSuccess} onCancel={onCancel} />
         )}

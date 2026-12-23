@@ -19,6 +19,8 @@ import {
 } from "../../monitor/components/monitorShared";
 import { formatIstClock } from "../../../lib/istTime";
 import { usageService } from "../services/usageService";
+import { SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useSeparateInstitutions } from "../../../hooks/useSeparateInstitutions";
 import "../../monitor/components/PlatformMonitor.css";
 import "./Usage.css";
 
@@ -144,8 +146,34 @@ function fillDays(daily, from, to) {
   return out;
 }
 
+// The overview's summary. For "All" it also asks each institution on
+// another database and combines the answers (usageService.summaryAll).
+function useSummary(filters) {
+  const { ready, separate } = useSeparateInstitutions();
+  const isAll = !filters.inst_profile_id;
+  const ids = isAll ? separate.map((s) => s.id) : [];
+  const single = useUsage("summary", filters, { enabled: ready && ids.length === 0 });
+  const [merged, setMerged] = useState({ data: null, error: null });
+  const key = JSON.stringify(filters) + "|" + ids.join();
+  useEffect(() => {
+    if (!ready || ids.length === 0) return undefined;
+    let live = true;
+    setMerged((s) => ({ data: s.data, error: null }));
+    usageService
+      .summaryAll(filters, ids)
+      .then((data) => live && setMerged({ data, error: null }))
+      .catch((err) => live && setMerged({ data: {}, error: err.message }));
+    return () => {
+      live = false;
+    };
+    // key covers filters and ids
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, ready]);
+  return ids.length > 0 ? merged : single;
+}
+
 function OverviewTab({ filters, onInstitution }) {
-  const { data, error } = useUsage("summary", filters);
+  const { data, error } = useSummary(filters);
   const insts = data?.institutions ?? [];
   const sum = (k) => insts.reduce((a, i) => a + (Number(i[k]) || 0), 0);
   const calls = sum("calls");
@@ -978,6 +1006,7 @@ export function UsagePage() {
   const [journey, setJourney] = useState(null);
   const [nonce, setNonce] = useState(0);
   const [institutions, setInstitutions] = useState([]);
+  const { separate } = useSeparateInstitutions();
   useEffect(() => {
     accessService
       .list()
@@ -1109,6 +1138,16 @@ export function UsagePage() {
           </button>
         ))}
       </div>
+      {/* Paged tabs can't combine two databases' pages: say who's left out. */}
+      {!inst && tab !== "overview" && (
+        <SeparateInstitutionsNote
+          separate={separate}
+          onSelect={(id) => {
+            setInst(id);
+            setUser(null);
+          }}
+        />
+      )}
       {badRange ? (
         <Alert>Pick a From date on or before the To date.</Alert>
       ) : (

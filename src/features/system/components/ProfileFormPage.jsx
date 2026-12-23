@@ -11,6 +11,8 @@ import { Alert } from "../../../components/ui/Alert";
 import { SkeletonList } from "../../../components/ui/Skeleton";
 import { renderStatusCell } from "../../../lib/renderStatusCell";
 import { EntityManagerPage } from "./EntityManagerPage";
+import { InstitutionFilter, SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useInstitutionScope } from "../../../hooks/useInstitutionScope";
 import { RowActions } from "./RowActions";
 import { API } from "../../../api/endpoints";
 import { EDIT_WAITING, statusCode } from "../../../lib/statusCodes";
@@ -283,6 +285,7 @@ function ProfileForm({ row, onSuccess, onCancel }) {
 }
 
 export function ProfileFormPage() {
+  const scope = useInstitutionScope();
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -328,6 +331,13 @@ export function ProfileFormPage() {
         ]}
         listPath={API.PROFILE.LIST}
         livePath={API.LIVE.PROFILE}
+        params={scope.params}
+        scope={
+          <>
+            <InstitutionFilter value={scope.instProfileId} onChange={scope.setInstProfileId} />
+            <SeparateInstitutionsNote separate={scope.missing} onSelect={scope.setInstProfileId} />
+          </>
+        }
         renderForm={({ onSuccess, onCancel }) => <ProfileForm onSuccess={onSuccess} onCancel={onCancel} />}
         actions={(row) => (
           <RowActions row={row} onEdit={setEditTarget} onDelete={setDeleteTarget} />

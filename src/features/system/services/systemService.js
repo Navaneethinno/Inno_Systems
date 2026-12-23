@@ -123,6 +123,27 @@ export const systemService = {
     return extractList(envelope.data);
   },
 
+  // One institution's profiles / password policies, for the user form. A
+  // call without inst_profile_id answers for the main database only
+  // (Admin 50), so these are always asked per institution. The dropdown
+  // view of a policy carries no inst_profile_id or status.
+  async listProfilesFor(instProfileId) {
+    const { data: envelope } = await httpClient.post(API.PROFILE.LIST, {
+      view: "dropdown",
+      limit: 1000,
+      inst_profile_id: Number(instProfileId),
+    });
+    return extractList(envelope.data);
+  },
+  async listPasswordPoliciesFor(instProfileId) {
+    const { data: envelope } = await httpClient.post(API.USER.PASSWORD_POLICY_LIST, {
+      view: "dropdown",
+      limit: 1000,
+      inst_profile_id: Number(instProfileId),
+    });
+    return extractList(envelope.data);
+  },
+
   // One profile with its approved menu_actions. List rows carry the same
   // (backend round 3), so the edit form only falls back to this.
   async getProfile(profileId) {

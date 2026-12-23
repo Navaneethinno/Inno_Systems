@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useSeparateInstitutions } from "../../../hooks/useSeparateInstitutions";
 import { expiryService } from "../services/expiryService";
 import { systemService } from "../../system/services/systemService";
 import { rowLabel, rowValue } from "../../../lib/rowLabel";
@@ -42,6 +44,7 @@ export function ExpiringDocumentsPage() {
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [institutions, setInstitutions] = useState([]);
+  const { separate } = useSeparateInstitutions();
   const filterBy = (change) => {
     setFilters(change);
     setPage(1);
@@ -148,6 +151,10 @@ export function ExpiringDocumentsPage() {
           </Button>
         )}
       </div>
+
+      {!filters.inst_profile_id && (
+        <SeparateInstitutionsNote separate={separate} onSelect={(id) => filterBy((f) => ({ ...f, inst_profile_id: id }))} />
+      )}
 
       <DataTable
         error={error}

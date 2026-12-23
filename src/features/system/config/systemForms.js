@@ -31,6 +31,8 @@ export const systemForms = {
     // again"), i.e. a real route — so this gets the same list+add-modal
     // pattern as profile/institution/institutionModule.
     listPath: API.USER.LIST,
+    // Users on another database only list with their inst_profile_id.
+    institutionFilter: true,
     // Mirrors the /user/* REST paths above — see the Live Menu Updates via
     // WebSocket handoff doc ("<resource-path>/live" is generic).
     livePath: API.LIVE.USER,
@@ -63,7 +65,7 @@ export const systemForms = {
         label: "Profile",
         type: "select",
         required: true,
-        source: { kind: "system", method: "listProfiles" },
+        source: { kind: "system", method: "listProfilesFor", byInstitution: true },
         sameInstitution: true,
         labelKey: "profile_name",
       },
@@ -72,7 +74,7 @@ export const systemForms = {
         label: "Password policy",
         type: "select",
         required: true,
-        source: { kind: "master", type: "password_policy", path: API.USER.PASSWORD_POLICY_LIST },
+        source: { kind: "system", method: "listPasswordPoliciesFor", byInstitution: true },
         sameInstitution: true,
         labelKey: "policy_name",
       },

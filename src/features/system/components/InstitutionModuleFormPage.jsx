@@ -21,6 +21,8 @@ import { useServerList } from "../../../hooks/useServerList";
 import { useLiveList } from "../../../hooks/useLiveList";
 import { API } from "../../../api/endpoints";
 import { RowActions } from "./RowActions";
+import { SeparateInstitutionsNote } from "../../../components/ui/InstitutionScope";
+import { useSeparateInstitutions } from "../../../hooks/useSeparateInstitutions";
 import "./SystemFormPage.css";
 
 const emptyModuleRow = () => ({
@@ -363,6 +365,7 @@ export function InstitutionModuleFormPage() {
   // The module grace (days), for each end date's "Stops on".
   const [grace, setGrace] = useState(null);
   const isAll = instProfileId === ALL;
+  const { separate } = useSeparateInstitutions();
   const shownColumns = useMemo(() => {
     const withGrace = columns.map((c) => (c.key === "effective_to" ? { ...c, render: (row) => c.render(row, isAll ? null : grace) } : c));
     return isAll ? [{ key: "inst_profile_name", label: "Institution" }, ...withGrace] : withGrace;
@@ -447,6 +450,7 @@ export function InstitutionModuleFormPage() {
           onChange={(e) => setInstProfileId(e.target.value)}
         />
       </div>
+      {isAll && <SeparateInstitutionsNote separate={separate} onSelect={setInstProfileId} />}
 
       <div className="toolbar">
         <TableSearchBar value={query} onChange={setQuery} placeholder="Search institution modules…" />
