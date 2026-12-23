@@ -8,11 +8,12 @@ import { useEffect, useRef } from "react";
  * The parent must be positioned (relative/absolute/sticky).
  * `groundSelector` (optional): a child of the parent whose top edge is the
  *   ground, e.g. the sidebar footer. Otherwise the parent's bottom edge.
+ * `snowman` (optional): where a snowman stands, as a fraction of the width.
  * `density`: flakes per 800×800 px. `maxDrift`: px the drift may reach.
  */
 const COL = 3; // px per drift column
 
-export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = true, className = "" }) {
+export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = true, snowman, className = "" }) {
   const ref = useRef(null);
 
   useEffect(() => {
@@ -179,6 +180,56 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       }
     };
 
+    // A snowman with a scarf and a carrot nose; the drift is drawn over his
+    // base, and the plough drives past in front of him.
+    const drawSnowman = () => {
+      if (snowman == null) return;
+      const x = w * snowman;
+      const y = ground;
+      const ball = (cx, cy, r) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.2, cx, cy, r);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(1, "#d5e2f5");
+        ctx.fillStyle = g;
+        ctx.fill();
+      };
+      // arms
+      ctx.strokeStyle = "#7a4b25";
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x - 6, y - 22);
+      ctx.lineTo(x - 15, y - 28);
+      ctx.moveTo(x - 12, y - 26.5);
+      ctx.lineTo(x - 14, y - 31);
+      ctx.moveTo(x + 6, y - 22);
+      ctx.lineTo(x + 15, y - 27 + Math.sin(clock * 2) * 1.5); // a little wave
+      ctx.stroke();
+      ball(x, y - 8, 10);
+      ball(x, y - 22, 7);
+      ball(x, y - 33, 5.5);
+      // scarf
+      ctx.fillStyle = "#e23b3b";
+      ctx.fillRect(x - 5.5, y - 29, 11, 2.6);
+      ctx.fillRect(x + 2, y - 28, 2.6, 7);
+      // eyes, buttons, nose
+      ctx.fillStyle = "#1d2433";
+      [[-2, -34.5], [2, -34.5], [0, -23], [0, -19]].forEach(([dx, dy]) => {
+        ctx.beginPath();
+        ctx.arc(x + dx, y + dy, 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.fillStyle = "#ff8c1a";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 33);
+      ctx.lineTo(x + 6, y - 32);
+      ctx.lineTo(x, y - 31.4);
+      ctx.closePath();
+      ctx.fill();
+    };
+
     const drawDrift = () => {
       if (!drift.length) return;
       // Drawn from a softened copy, so the bank's edge reads as snow.
@@ -331,6 +382,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
         }
       }
       stepPlough(dt);
+      drawSnowman();
       drawDrift();
 
       puffs = puffs.filter((p) => p.life > 0);
@@ -366,7 +418,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       ro.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [density, maxDrift, groundSelector, plow]);
+  }, [density, maxDrift, groundSelector, plow, snowman]);
 
   return <canvas ref={ref} className={`seasonal-snow ${className}`} aria-hidden="true" />;
 }

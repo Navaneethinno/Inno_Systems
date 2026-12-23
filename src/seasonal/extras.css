@@ -1,0 +1,94 @@
+/* SEASONAL — fairy lights along the top bar, and the Overview banner's
+   countdown chip and flying sleigh (see src/seasonal/index.jsx). */
+
+/* Two sets of bulbs on one wire, twinkling out of step. */
+.season-december .topbar::before,
+.season-december .topbar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -11px;
+  height: 16px;
+  pointer-events: none;
+  background-repeat: repeat-x;
+  background-size: 64px 16px;
+}
+.season-december .topbar::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16'%3E%3Cpath d='M0 2 Q16 8 32 2 Q48 8 64 2' stroke='%233b4558' stroke-width='1.2' fill='none'/%3E%3Crect x='6.8' y='4' width='2.4' height='2.4' rx='.6' fill='%233b4558'/%3E%3Cellipse cx='8' cy='9.6' rx='2.6' ry='3.6' fill='%23ff4d4d'/%3E%3Cellipse cx='7.2' cy='8.6' rx='.8' ry='1.2' fill='%23fff' opacity='.7'/%3E%3Crect x='38.8' y='4' width='2.4' height='2.4' rx='.6' fill='%233b4558'/%3E%3Cellipse cx='40' cy='9.6' rx='2.6' ry='3.6' fill='%23ffd23f'/%3E%3Cellipse cx='39.2' cy='8.6' rx='.8' ry='1.2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E");
+  animation: lights-twinkle 2.4s ease-in-out infinite;
+}
+.season-december .topbar::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='16'%3E%3Crect x='22.8' y='4' width='2.4' height='2.4' rx='.6' fill='%233b4558'/%3E%3Cellipse cx='24' cy='9.6' rx='2.6' ry='3.6' fill='%233ddc84'/%3E%3Cellipse cx='23.2' cy='8.6' rx='.8' ry='1.2' fill='%23fff' opacity='.7'/%3E%3Crect x='54.8' y='4' width='2.4' height='2.4' rx='.6' fill='%233b4558'/%3E%3Cellipse cx='56' cy='9.6' rx='2.6' ry='3.6' fill='%234da3ff'/%3E%3Cellipse cx='55.2' cy='8.6' rx='.8' ry='1.2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E");
+  animation: lights-twinkle 2.4s ease-in-out infinite 1.2s;
+}
+@keyframes lights-twinkle {
+  0%, 100% { opacity: 1; filter: drop-shadow(0 0 3px rgba(255, 220, 120, 0.9)); }
+  50% { opacity: 0.45; filter: none; }
+}
+
+/* Countdown chip, top right of the banner. */
+.seasonal-countdown {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Santa crosses the banner's sky from right to left every 24 s. */
+.seasonal-santa {
+  position: absolute;
+  top: 14px;
+  left: 100%;
+  width: 120px;
+  z-index: 0;
+  pointer-events: none;
+  animation: santa-fly 24s linear infinite;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+}
+.seasonal-santa__art {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: santa-bob 1.6s ease-in-out infinite;
+}
+.seasonal-santa__deer {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: santa-gallop 0.5s ease-in-out infinite alternate;
+}
+@keyframes santa-fly {
+  0% { left: 100%; }
+  50% { left: -130px; }
+  100% { left: -130px; }
+}
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(1deg); }
+}
+@keyframes santa-gallop {
+  from { transform: translateY(0); }
+  to { transform: translateY(-1.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .season-december .topbar::before,
+  .season-december .topbar::after {
+    animation: none;
+  }
+  .seasonal-santa {
+    display: none;
+  }
+}

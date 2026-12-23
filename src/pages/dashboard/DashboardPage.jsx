@@ -6,7 +6,7 @@ import { Icon } from "../../components/icons/Icon";
 import { Glyph } from "../../components/ui/Glyph";
 import { formatIst } from "../../lib/istTime";
 import "./DashboardPage.css";
-import { SeasonalSnow } from "../../seasonal"; // SEASONAL
+import { SeasonalSnow, SeasonalHeroExtras } from "../../seasonal"; // SEASONAL
 
 function greeting(hour) {
   if (hour < 12) return "Good morning";
@@ -39,7 +39,8 @@ export function DashboardPage() {
       <section className="dash__hero">
         <div className="dash__hero-glow" aria-hidden="true" />
         <div className="dash__hero-grid" aria-hidden="true" />
-        <SeasonalSnow density={55} maxDrift={28} /> {/* SEASONAL */}
+        <SeasonalSnow density={55} maxDrift={28} snowman={0.72} /> {/* SEASONAL */}
+        <SeasonalHeroExtras /> {/* SEASONAL */}
 
         <div className="dash__hero-main">
           <span className="dash__avatar" aria-hidden="true">
