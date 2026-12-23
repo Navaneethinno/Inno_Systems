@@ -845,3 +845,25 @@ button.stat-card:hover {
 .scope-note__link:hover {
   opacity: 0.8;
 }
+
+/* Cards that open something lift a little under the pointer. */
+a.card,
+button.card,
+.card--interactive {
+  transition: transform var(--duration-base) var(--ease-out), box-shadow var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out);
+}
+a.card:hover,
+button.card:hover,
+.card--interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--color-border-strong);
+}
+@media (prefers-reduced-motion: reduce) {
+  a.card:hover,
+  button.card:hover,
+  .card--interactive:hover {
+    transform: none;
+  }
+}

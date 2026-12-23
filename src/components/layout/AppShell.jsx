@@ -8,6 +8,7 @@ import { useSidebar } from "./sidebarContext";
 import { Sidebar } from "./Sidebar/Sidebar";
 import { Topbar } from "./Topbar";
 import { PageLoader } from "./PageLoader";
+import { CommandPalette } from "./CommandPalette/CommandPalette";
 import "./AppShell.css";
 
 export function AppShell() {
@@ -53,6 +54,7 @@ function ShellLayout() {
           </Suspense>
         </main>
       </div>
+      <CommandPalette />
     </div>
   );
 }

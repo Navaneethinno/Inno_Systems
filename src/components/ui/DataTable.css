@@ -142,6 +142,11 @@
   background: var(--color-row-hover);
 }
 
+/* The hovered row gets a thin brand bar on its leading edge. */
+.dt tbody tr:not(.dt__skeleton-row):hover td:first-child {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
 .dt tbody tr.dt__skeleton-row:hover {
   background: transparent;
 }
