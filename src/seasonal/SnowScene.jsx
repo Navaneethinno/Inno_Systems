@@ -28,8 +28,10 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
     let flakes = [];
     let drift = new Float32Array(0);
     let puffs = [];
-    let plough = null; // { x, dir, carried }
-    let nextDir = 1;
+    // The plough is always on screen: parked at one end, it warms up when
+    // the bank is deep, drives across clearing it, then parks at the other
+    // end. { x: blade, dir: ±1 facing, carried, state, t }
+    let plough = null;
     let raf = 0;
     let last = performance.now();
     let clock = 0;
@@ -65,6 +67,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
         drift = new Float32Array(cols);
         drift.set(old.subarray(0, Math.min(old.length, cols)));
       }
+      if (plough?.state === "parked") plough = parkAt(plough.dir);
       const count = Math.max(16, Math.round((density * w * ground) / (800 * 800)));
       if (flakes.length !== count) flakes = Array.from({ length: count }, () => newFlake(false));
     };
@@ -76,7 +79,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       for (let k = -5; k <= 5; k += 1) {
         const i = c + k;
         if (i < 0 || i >= drift.length) continue;
-        drift[i] = Math.min(maxDrift, drift[i] + amount * 0.9 * Math.exp(-(k * k) / 8));
+        drift[i] = Math.min(maxDrift, drift[i] + amount * 1.7 * (maxDrift / 14) * Math.exp(-(k * k) / 8));
       }
     };
 
@@ -100,15 +103,46 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       return drift.length ? s / drift.length : 0;
     };
 
-    const startPlough = () => {
-      const dir = nextDir;
-      nextDir = -nextDir;
-      plough = { x: dir > 0 ? -40 : w + 40, dir, carried: 0 };
+    const PARK = 54; // blade position from the end it's parked at
+    const parkAt = (dir) => ({ x: dir > 0 ? PARK : w - PARK, dir, carried: 0, state: "parked", t: 0 });
+
+    const exhaust = (strength) => {
+      // A grey puff from the exhaust at the back.
+      puffs.push({
+        x: plough.x - plough.dir * 31,
+        y: ground - 9,
+        vx: -plough.dir * (6 + Math.random() * 8),
+        vy: -14 - Math.random() * 10 * strength,
+        r: 1.4 + Math.random() * 1.2 * strength,
+        life: 0.9,
+        c: "190,200,215",
+        g: -10,
+      });
     };
 
     const stepPlough = (dt) => {
       if (!plough) return;
+      plough.t += dt;
+
+      if (plough.state === "parked") {
+        // Keep its spot clear, and idle with the odd puff.
+        const a = Math.floor(Math.min(plough.x, plough.x - plough.dir * 34) / COL);
+        const b = Math.ceil(Math.max(plough.x, plough.x - plough.dir * 34) / COL);
+        for (let i = Math.max(0, a); i <= Math.min(drift.length - 1, b); i += 1) drift[i] = Math.min(drift[i], 1.5);
+        if (Math.random() < dt * 0.6) exhaust(0.6);
+        return;
+      }
+      if (plough.state === "warming") {
+        if (Math.random() < dt * 6) exhaust(1);
+        if (plough.t > 1.6) {
+          plough.state = "driving";
+          plough.t = 0;
+        }
+        return;
+      }
+
       plough.x += plough.dir * 45 * dt;
+      if (Math.random() < dt * 3) exhaust(0.8);
       // The blade scoops the columns it passes over.
       const c = Math.round(plough.x / COL);
       for (let k = 0; k <= 2; k += 1) {
@@ -128,8 +162,19 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
           }
         }
       }
-      if ((plough.dir > 0 && plough.x > w + 50) || (plough.dir < 0 && plough.x < -50)) {
-        plough = null;
+      // At the far end: dump the load, turn round and park there.
+      if ((plough.dir > 0 && plough.x >= w - 6) || (plough.dir < 0 && plough.x <= 6)) {
+        for (let n = 0; n < 14; n += 1) {
+          puffs.push({
+            x: plough.x,
+            y: ground - 4 - Math.random() * 8,
+            vx: plough.dir * (10 + Math.random() * 40),
+            vy: -30 - Math.random() * 60,
+            r: 1 + Math.random() * 2,
+            life: 1,
+          });
+        }
+        plough = parkAt(-plough.dir);
         sinceClear = 0;
       }
     };
@@ -185,11 +230,13 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
     // A small, round, friendly plough. Drawn facing +x with its blade at 0.
     const drawPlough = () => {
       if (!plough) return;
-      const { x, dir, carried } = plough;
+      const { x, dir, carried, state } = plough;
+      const busy = state !== "parked";
       ctx.save();
       ctx.translate(x, ground);
       ctx.scale(dir, 1);
-      const bob = Math.sin(clock * 18) * 0.5;
+      // Rumbles while warming up, bobs while driving, still when parked.
+      const bob = state === "driving" ? Math.sin(clock * 18) * 0.5 : state === "warming" ? Math.sin(clock * 60) * 0.6 : 0;
 
       // snow pushed ahead of the blade
       if (carried > 0.5) {
@@ -222,7 +269,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       ctx.fillStyle = "#e07a00";
       ctx.fillRect(-30, -9 + bob, 25, 2);
       // roof beacon, blinking
-      const on = Math.floor(clock * 4) % 2 === 0;
+      const on = busy && Math.floor(clock * 4) % 2 === 0;
       ctx.beginPath();
       ctx.arc(-20.5, -27 + bob, 2.2, 0, Math.PI * 2);
       ctx.fillStyle = on ? "#ff4d4d" : "#ffd166";
@@ -234,7 +281,7 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
         ctx.fill();
       }
       // wheels
-      const spin = clock * 12;
+      const spin = state === "driving" ? clock * 12 : 0;
       [-25, -11].forEach((wx) => {
         ctx.beginPath();
         ctx.arc(wx, -4, 4, 0, Math.PI * 2);
@@ -275,22 +322,26 @@ export function SnowScene({ density = 60, maxDrift = 16, groundSelector, plow = 
       sinceClear += dt;
       // The plough comes by when the drift is deep, or every ~40 s once
       // there's a visible layer — whichever is first.
-      if (plow && !plough) {
+      if (plow && !plough && w > 120) plough = parkAt(1);
+      if (plow && plough?.state === "parked") {
         const mean = meanDrift();
-        if (mean > maxDrift * 0.4 || (sinceClear > 40 && mean > 2.5)) startPlough();
+        if (mean > maxDrift * 0.55 || (sinceClear > 75 && mean > maxDrift * 0.3)) {
+          plough.state = "warming";
+          plough.t = 0;
+        }
       }
       stepPlough(dt);
       drawDrift();
 
       puffs = puffs.filter((p) => p.life > 0);
       for (const p of puffs) {
-        p.vy += 160 * dt;
+        p.vy += (p.g ?? 160) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         p.life -= dt * 1.4;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${Math.max(0, p.life)})`;
+        ctx.fillStyle = `rgba(${p.c ?? "255,255,255"},${Math.max(0, p.life)})`;
         ctx.fill();
       }
       drawPlough();

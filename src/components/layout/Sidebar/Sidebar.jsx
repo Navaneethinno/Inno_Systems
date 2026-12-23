@@ -18,7 +18,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar" aria-label="Main navigation">
-      <SeasonalSnow className="seasonal-snow--sidebar" density={45} maxDrift={12} groundSelector=".sidebar__footer" /> {/* SEASONAL */}
+      <SeasonalSnow className="seasonal-snow--sidebar" density={45} maxDrift={22} groundSelector=".sidebar__footer" /> {/* SEASONAL */}
       <SidebarBrand />
       <SidebarSearch value={query} onChange={setQuery} />
 

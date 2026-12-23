@@ -39,7 +39,7 @@ export function DashboardPage() {
       <section className="dash__hero">
         <div className="dash__hero-glow" aria-hidden="true" />
         <div className="dash__hero-grid" aria-hidden="true" />
-        <SeasonalSnow density={55} maxDrift={14} /> {/* SEASONAL */}
+        <SeasonalSnow density={55} maxDrift={28} /> {/* SEASONAL */}
 
         <div className="dash__hero-main">
           <span className="dash__avatar" aria-hidden="true">

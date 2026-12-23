@@ -3,7 +3,7 @@
  *
  * To remove it after the season: delete src/seasonal/ and the lines
  * marked "SEASONAL" (LoginPage.jsx, Sidebar.jsx, DashboardPage.jsx).
- * Also: Santa hats on the logos and avatars (hats.css).
+ * Also: a Santa hat on the logo (hats.css).
  * It also switches itself off outside 1 Dec – 6 Jan, and for anyone whose
  * system asks for reduced motion.
  */

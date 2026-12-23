@@ -51,7 +51,7 @@ export function LoginPage() {
       <div className="login__brand-panel">
         <div className="login__brand-glow" aria-hidden="true" />
         <div className="login__brand-grid" aria-hidden="true" />
-        <SeasonalSnow density={70} maxDrift={18} /> {/* SEASONAL */}
+        <SeasonalSnow density={70} maxDrift={30} /> {/* SEASONAL */}
 
         <div className="login__brand-content">
           <div className="login__logo">
