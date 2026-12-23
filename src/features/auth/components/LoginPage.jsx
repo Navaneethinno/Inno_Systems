@@ -10,7 +10,7 @@ import { Button } from "../../../components/ui/Button";
 import { IconButton } from "../../../components/ui/IconButton";
 import logoIcon from "../../../assets/logo-icon.png";
 import logoWordmark from "../../../assets/logo-wordmark.png";
-import { Snowfall, inSnowSeason } from "./Snowfall";
+import { SeasonalSnow } from "../../../seasonal"; // SEASONAL
 import "./LoginPage.css";
 
 const stats = [
@@ -51,7 +51,7 @@ export function LoginPage() {
       <div className="login__brand-panel">
         <div className="login__brand-glow" aria-hidden="true" />
         <div className="login__brand-grid" aria-hidden="true" />
-        {inSnowSeason() && <Snowfall />}
+        <SeasonalSnow density={70} maxDrift={18} /> {/* SEASONAL */}
 
         <div className="login__brand-content">
           <div className="login__logo">

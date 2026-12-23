@@ -8,6 +8,7 @@ import { SidebarSearch } from "./SidebarSearch";
 import { SidebarGroup } from "./SidebarGroup";
 import { SidebarItem } from "./SidebarItem";
 import "./Sidebar.css";
+import { SeasonalSnow } from "../../../seasonal"; // SEASONAL
 
 export function Sidebar() {
   const { user } = useAuth();
@@ -17,6 +18,7 @@ export function Sidebar() {
 
   return (
     <aside className="sidebar" aria-label="Main navigation">
+      <SeasonalSnow className="seasonal-snow--sidebar" density={45} maxDrift={12} groundSelector=".sidebar__footer" /> {/* SEASONAL */}
       <SidebarBrand />
       <SidebarSearch value={query} onChange={setQuery} />
 
