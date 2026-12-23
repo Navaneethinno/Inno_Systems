@@ -3,13 +3,14 @@
  *
  * To remove it after the season: delete src/seasonal/ and the lines
  * marked "SEASONAL" (LoginPage.jsx, Sidebar.jsx, DashboardPage.jsx).
- * Also: a Santa hat on the logo (hats.css).
+ * Also: a Santa hat on the logo (hats.css) and on the tab icon.
  * It also switches itself off outside 1 Dec – 6 Jan, and for anyone whose
  * system asks for reduced motion.
  */
 import { SnowScene } from "./SnowScene";
 import "./snow.css";
 import "./hats.css";
+import faviconHat from "./favicon-hat.svg";
 
 export function inSnowSeason(date = new Date()) {
   const m = date.getMonth();
@@ -17,7 +18,15 @@ export function inSnowSeason(date = new Date()) {
 }
 
 // Santa hats (hats.css) hang off this class on <html>.
-if (typeof document !== "undefined" && inSnowSeason()) document.documentElement.classList.add("season-december");
+// ...and the tab icon wears one too.
+if (typeof document !== "undefined" && inSnowSeason()) {
+  document.documentElement.classList.add("season-december");
+  const icon = document.querySelector('link[rel="icon"]');
+  if (icon) {
+    icon.setAttribute("type", "image/svg+xml");
+    icon.setAttribute("href", faviconHat);
+  }
+}
 
 const reducedMotion = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
