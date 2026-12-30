@@ -1,14 +1,21 @@
 // Shared wording and formatting for the Portal Versions screen.
 
+// web: a web portal, with builds behind and a minimum set here. The apps'
+// minimum is per institution (App Versions); POS has none.
 export const PORTALS = [
-  { value: "ADMIN", label: "Admin" },
-  { value: "MERCHANT", label: "Merchant" },
-  { value: "CUSTOMER", label: "Customer" },
-  { value: "SYSTEM", label: "System Console" },
+  { value: "ADMIN", label: "Admin", web: true },
+  { value: "MERCHANT", label: "Merchant", web: true },
+  { value: "CUSTOMER", label: "Customer", web: true },
+  { value: "SYSTEM", label: "System Console", web: true },
+  { value: "CUSTOMER_APP", label: "Customer App" },
+  { value: "MERCHANT_APP", label: "Merchant App" },
+  { value: "POS", label: "POS" },
 ];
-// Rows may name a portal without a card here (the backend also tracks POS).
-const EXTRA_LABELS = { POS: "POS" };
-export const portalLabel = (value) => PORTALS.find((p) => p.value === value)?.label ?? EXTRA_LABELS[value] ?? value ?? "—";
+export const portalLabel = (value) => PORTALS.find((p) => p.value === value)?.label ?? value ?? "—";
+export const isWebPortal = (value) => Boolean(PORTALS.find((p) => p.value === value)?.web);
+export const isAppPortal = (value) => value === "CUSTOMER_APP" || value === "MERCHANT_APP";
+
+export const PLATFORMS = { ANDROID: "Android", IOS: "iOS", POS: "POS" };
 
 // The list's tabs, in the order the screen shows them. OUTDATED also
 // covers FAR_BEHIND, NO_BUILD and BELOW_MINIMUM, and an idle tab counts

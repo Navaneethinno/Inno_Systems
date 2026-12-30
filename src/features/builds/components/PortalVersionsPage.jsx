@@ -14,7 +14,7 @@ import { formatIst } from "../../../lib/istTime";
 import { showNotice } from "../../../lib/notice";
 import { buildService } from "../services/buildService";
 import { MinimumBuildModal } from "./MinimumBuildModal";
-import { PORTALS, STATUS, TABS, ago, plural, portalLabel, timeSince } from "./portalVersions";
+import { PLATFORMS, PORTALS, STATUS, TABS, ago, isAppPortal, isWebPortal, plural, portalLabel, timeSince } from "./portalVersions";
 import "./PortalVersionsPage.css";
 
 const LIMIT = 50;
@@ -53,14 +53,16 @@ function PortalCard({ summary, release, active, onSelect, onEditMinimum }) {
           </span>
         </span>
       </button>
-      <div className="pv-portal__min">
-        <span>
-          <span className="muted">Minimum</span> <span className="mono">{summary.min_commit || "none"}</span>
-        </span>
-        <Button size="sm" variant="ghost" icon="edit" onClick={onEditMinimum}>
-          Edit
-        </Button>
-      </div>
+      {isWebPortal(summary.portal) && (
+        <div className="pv-portal__min">
+          <span>
+            <span className="muted">Minimum</span> <span className="mono">{summary.min_commit || "none"}</span>
+          </span>
+          <Button size="sm" variant="ghost" icon="edit" onClick={onEditMinimum}>
+            Edit
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
@@ -137,8 +139,9 @@ export function PortalVersionsPage() {
   // Releases (for deploy times and the minimum picker) and the minimums' history: on open, Reload and after a save.
   useEffect(() => {
     let cancelled = false;
-    Promise.all(PORTALS.map((p) => buildService.listReleases(p.value).catch(() => [])))
-      .then((lists) => !cancelled && setReleases(Object.fromEntries(lists.map((l, i) => [PORTALS[i].value, l]))));
+    const web = PORTALS.filter((p) => p.web);
+    Promise.all(web.map((p) => buildService.listReleases(p.value).catch(() => [])))
+      .then((lists) => !cancelled && setReleases(Object.fromEntries(lists.map((l, i) => [web[i].value, l]))));
     buildService
       .getMinimums()
       .then((rows) => !cancelled && setMinimums(Object.fromEntries(rows.map((m) => [m.portal, m]))))
@@ -213,6 +216,19 @@ export function PortalVersionsPage() {
       ),
     },
     { key: "portal", label: "Portal", render: (r) => portalLabel(r.portal) },
+    { key: "platform", label: "Platform", render: (r) => PLATFORMS[r.platform] ?? (r.platform || "—") },
+    {
+      key: "device_id",
+      label: "Device",
+      render: (r) =>
+        r.device_id ? (
+          <span className="mono pv-device" title={r.device_id}>
+            {r.device_id}
+          </span>
+        ) : (
+          "—"
+        ),
+    },
     {
       key: "commit",
       label: "Build",
@@ -225,8 +241,17 @@ export function PortalVersionsPage() {
           "—"
         ),
     },
+    {
+      key: "min_version",
+      label: "Minimum version",
+      render: (r) => (isAppPortal(r.portal) && r.min_version ? <span className="mono">{r.min_version}</span> : "—"),
+    },
     { key: "build_status", label: "Status", render: (r) => <BuildStatus row={r} /> },
-    { key: "builds_behind", label: "Behind by", render: (r) => (r.builds_behind > 0 ? plural(r.builds_behind, "build") : "—") },
+    {
+      key: "builds_behind",
+      label: "Behind by",
+      render: (r) => (isWebPortal(r.portal) && r.builds_behind > 0 ? plural(r.builds_behind, "build") : "—"),
+    },
     {
       key: "on_build_since",
       label: "On this build since",
@@ -247,17 +272,11 @@ export function PortalVersionsPage() {
     },
   ];
 
-  const rowActions = (row) => {
-    const allowed = row.actions?.includes("FORCE_UPDATE");
-    return (
-      <IconButton
-        icon="refresh"
-        label={allowed ? "Force update: reload this user's tabs on the newest build" : "Already on the latest build"}
-        disabled={!allowed}
-        onClick={() => forceRow(row)}
-      />
-    );
-  };
+  // Only rows the backend allows (never LATEST, never POS) get the button.
+  const rowActions = (row) =>
+    row.actions?.includes("FORCE_UPDATE") ? (
+      <IconButton icon="refresh" label="Force update: reload this user's tabs on the newest build" onClick={() => forceRow(row)} />
+    ) : null;
 
   const total = result?.total ?? 0;
   const filtered = Boolean(portal || inst || search);
@@ -295,12 +314,12 @@ export function PortalVersionsPage() {
         <StatusFilterTabs filter={tab} onChange={changeTab} counts={counts ?? { all: 0, outdated: 0, latest: 0, idle: 0 }} />
         <span
           title={
-            !portal ? "Choose a portal first" : outdatedHere === 0 ? `No outdated tabs on ${portalLabel(portal)}` : undefined
+            !portal ? "Choose a portal first" : portal === "POS" ? "POS terminals can't be forced to update" : outdatedHere === 0 ? `No outdated tabs on ${portalLabel(portal)}` : undefined
           }
         >
           <Button
             icon="refresh"
-            disabled={!portal || outdatedHere === 0}
+            disabled={!portal || portal === "POS" || outdatedHere === 0}
             onClick={() => setConfirm({ body: { portal, scope: "OUTDATED" }, count: outdatedHere, portal })}
           >
             Force update all outdated

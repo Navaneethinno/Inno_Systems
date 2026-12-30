@@ -135,3 +135,12 @@
   margin: 0;
   font-size: var(--text-xs);
 }
+
+.pv-device {
+  display: inline-block;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
