@@ -118,9 +118,10 @@ httpClient.interceptors.response.use(
 
     // This build is older than the minimum set in Portal Versions: every call
     // is refused until the tab reloads.
-    if (error.response?.status === 426 && error.response.data?.update_required) {
-      requestReload({ message: error.response.data.message });
-      return Promise.reject({ message: error.response.data.message, status: 426, code: "UPDATE_REQUIRED" });
+    const refused = error.response?.data;
+    if (error.response?.status === 426 || refused?.error_code === "build.update_required") {
+      requestReload({ message: refused?.message });
+      return Promise.reject({ message: refused?.message, status: 426, code: "UPDATE_REQUIRED" });
     }
 
     return Promise.reject(normalizeError(error));

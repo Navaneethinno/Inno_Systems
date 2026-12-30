@@ -42,7 +42,4 @@ export const buildService = {
     return envelope.message;
   },
 
-  heartbeat() {
-    return httpClient.post(API.BUILD.HEARTBEAT, {});
-  },
 };
