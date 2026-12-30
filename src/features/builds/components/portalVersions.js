@@ -6,16 +6,20 @@ export const PORTALS = [
   { value: "CUSTOMER", label: "Customer" },
   { value: "SYSTEM", label: "System Console" },
 ];
-export const portalLabel = (value) => PORTALS.find((p) => p.value === value)?.label ?? value ?? "—";
+// Rows may name a portal without a card here (the backend also tracks POS).
+const EXTRA_LABELS = { POS: "POS" };
+export const portalLabel = (value) => PORTALS.find((p) => p.value === value)?.label ?? EXTRA_LABELS[value] ?? value ?? "—";
 
 // The list's tabs, in the order the screen shows them. OUTDATED also
-// covers FAR_BEHIND and NO_BUILD (the backend's grouping).
+// covers FAR_BEHIND, NO_BUILD and BELOW_MINIMUM, and an idle tab counts
+// only under IDLE (the backend's grouping).
 export const TABS = ["ALL", "OUTDATED", "LATEST", "IDLE"];
 
 export const STATUS = {
   LATEST: { label: "Latest", tone: "active", hint: "On the newest build" },
   OUTDATED: { label: "Outdated", tone: "pending", hint: "1–2 builds behind" },
   FAR_BEHIND: { label: "Far behind", tone: "rejected", hint: "3 or more builds behind" },
+  BELOW_MINIMUM: { label: "Below minimum", tone: "rejected", hint: "Older than the portal's minimum build: blocked until it reloads" },
   NO_BUILD: { label: "No build", tone: "rejected-outline", hint: "The tab sends no build: an old build" },
   UNREGISTERED: { label: "Unregistered", tone: "inactive", hint: "A build CI never registered, e.g. a developer's own" },
 };
