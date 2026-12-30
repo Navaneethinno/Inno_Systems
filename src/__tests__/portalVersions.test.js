@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ago, tabsBelow, timeSince } from "../features/builds/components/portalVersions";
+import { ago, kindLabel, standing, tabsBelow, timeSince } from "../features/builds/components/portalVersions";
 
 const NOW = Date.parse("2026-12-30T12:00:00Z");
 
@@ -32,5 +32,34 @@ describe("tabsBelow", () => {
   it("is 0 with no minimum or an unknown commit", () => {
     expect(tabsBelow(releases, "")).toBe(0);
     expect(tabsBelow(releases, "zz")).toBe(0);
+  });
+});
+
+describe("standing", () => {
+  it("words a web row by builds behind", () => {
+    expect(standing({ portal: "ADMIN", build_status: "OUTDATED", builds_behind: 2 }).label).toBe("2 builds behind");
+    expect(standing({ portal: "ADMIN", build_status: "FAR_BEHIND", builds_behind: 4 }).label).toBe("4 builds behind: old");
+  });
+  it("says Update available for apps and POS", () => {
+    expect(standing({ portal: "CUSTOMER_APP", build_status: "OUTDATED", builds_behind: 0 }).label).toBe("Update available");
+    expect(standing({ portal: "POS", build_status: "OUTDATED" }).label).toBe("Update available");
+  });
+  it("words the other statuses", () => {
+    expect(standing({ build_status: "LATEST" }).label).toBe("Up to date");
+    expect(standing({ build_status: "BELOW_MINIMUM" }).label).toBe("Blocked: must update");
+    expect(standing({ build_status: "NO_BUILD" }).label).toBe("Very old: before version tracking");
+    expect(standing({ build_status: "UNREGISTERED" }).hint).toMatch(/never registered by CI/);
+  });
+});
+
+describe("kindLabel", () => {
+  it("puts user_kind in plain words", () => {
+    expect(["STAFF", "SYSTEM", "CUST_INDV", "MERCHANT_USER", "POS_TERMINAL"].map(kindLabel)).toEqual([
+      "Staff",
+      "System",
+      "Customer",
+      "Merchant",
+      "POS terminal",
+    ]);
   });
 });

@@ -1,62 +1,122 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import { Button } from "../../../components/ui/Button";
-import { IconButton } from "../../../components/ui/IconButton";
 import { DataTable } from "../../../components/ui/DataTable";
 import { Select } from "../../../components/ui/Select";
+import { TextField } from "../../../components/ui/TextField";
 import { Modal } from "../../../components/ui/Modal";
 import { TonePill } from "../../../components/ui/StatusBadge";
 import { StatusFilterTabs } from "../../../components/ui/StatusFilterTabs";
 import { TableSearchBar } from "../../../components/ui/TableSearchBar";
 import { InstitutionFilter, ALL_INSTITUTIONS } from "../../../components/ui/InstitutionScope";
 import { Alert } from "../../../components/ui/Alert";
+import { Icon } from "../../../components/icons/Icon";
 import { formatIst } from "../../../lib/istTime";
 import { showNotice } from "../../../lib/notice";
 import { buildService } from "../services/buildService";
 import { MinimumBuildModal } from "./MinimumBuildModal";
-import { PLATFORMS, PORTALS, STATUS, TABS, ago, isAppPortal, isWebPortal, plural, portalLabel, timeSince } from "./portalVersions";
+import {
+  LEGEND,
+  PLATFORMS,
+  PORTALS,
+  TABS,
+  ago,
+  isAppPortal,
+  isWebPortal,
+  kindLabel,
+  plural,
+  portalLabel,
+  standing,
+  timeSince,
+  usingOf,
+} from "./portalVersions";
 import "./PortalVersionsPage.css";
 
 const LIMIT = 50;
 const REFRESH_MS = 30000;
 const SEARCH_DELAY_MS = 400;
-// Shown in the confirm before any force update has answered; after one, the backend's grace_seconds.
+// Shown in the confirm before any update has answered; after one, the backend's grace_seconds.
 const DEFAULT_GRACE = 30;
+const TAB_LABELS = Object.fromEntries(TABS.map((t) => [t.key, t.label]));
 
-function BuildStatus({ row }) {
-  const status = STATUS[row.build_status] ?? { label: row.build_status || "—", tone: "inactive" };
+function Standing({ row }) {
+  const s = standing(row);
   return (
-    <span className="pv-status" title={status.hint}>
-      <TonePill tone={status.tone}>{status.label}</TonePill>
-      {row.idle && <span className="pv-idle">Idle</span>}
+    <span title={s.hint}>
+      <TonePill tone={s.tone}>{s.label}</TonePill>
+    </span>
+  );
+}
+
+function Using({ row }) {
+  const u = usingOf(row.portal);
+  const extra = isAppPortal(row.portal) ? (PLATFORMS[row.platform] ?? row.platform) : row.portal === "POS" ? row.device_id : "";
+  return (
+    <span className="pv-using">
+      <Icon name={u.icon} size={16} className="pv-using__icon" />
+      <span>
+        {u.using}
+        {extra && <span className="cell-sub">{extra}</span>}
+      </span>
+    </span>
+  );
+}
+
+function Activity({ row, now }) {
+  const title = row.last_seen ? `Last seen ${formatIst(row.last_seen)}` : undefined;
+  return row.idle ? (
+    <span className="pv-active pv-active--idle" title={title}>
+      Idle · {timeSince(row.last_seen, now)}
+    </span>
+  ) : (
+    <span className="pv-active" title={title}>
+      Online <span className="pv-active__when">{ago(row.last_seen, now)}</span>
     </span>
   );
 }
 
 function PortalCard({ summary, release, active, onSelect, onEditMinimum }) {
-  const latest = summary?.latest_commit;
+  const total = Number(summary.total) || 0;
+  const idle = Number(summary.idle) || 0;
+  const latest = Number(summary.latest) || 0;
+  const outdated = Number(summary.outdated) || 0;
+  const share = (n) => (total ? `${(n / total) * 100}%` : "0%");
+  const u = usingOf(summary.portal);
   return (
     <div className={`card pv-portal ${active ? "pv-portal--active" : ""}`}>
       <button type="button" className="pv-portal__main" onClick={onSelect} aria-pressed={active}>
-        <span className="pv-portal__name">{portalLabel(summary.portal)}</span>
-        <span className="pv-portal__commit mono">{latest || "No release yet"}</span>
-        <span className="pv-portal__hint muted">{release?.released_at ? `Deployed ${ago(release.released_at)}` : "No deploy recorded"}</span>
-        <span className="pv-portal__counts">
-          <span className="pv-count pv-count--ok">
-            <b>{summary.latest ?? 0}</b> latest
-          </span>
-          <span className="pv-count pv-count--warn">
-            <b>{summary.outdated ?? 0}</b> outdated
-          </span>
-          <span className="pv-count">
-            <b>{summary.idle ?? 0}</b> idle
-          </span>
+        <span className="pv-portal__name">
+          <Icon name={u.icon} size={14} />
+          {portalLabel(summary.portal)}
+        </span>
+        <span className="pv-portal__online">
+          <b>{Math.max(0, total - idle)}</b> online
+        </span>
+        <span
+          className="pv-bar"
+          role="img"
+          aria-label={`${latest} up to date, ${outdated} behind, ${idle} idle`}
+          title={`${latest} up to date · ${outdated} behind · ${idle} idle`}
+        >
+          <span className="pv-bar__ok" style={{ width: share(latest) }} />
+          <span className="pv-bar__warn" style={{ width: share(outdated) }} />
+          <span className="pv-bar__idle" style={{ width: share(idle) }} />
+        </span>
+        <span className="pv-portal__foot muted">
+          {summary.latest_commit ? (
+            <>
+              Latest build: <span className="mono">{summary.latest_commit}</span>
+              {release?.released_at && ` · deployed ${ago(release.released_at)}`}
+            </>
+          ) : (
+            "Builds not registered yet"
+          )}
         </span>
       </button>
       {isWebPortal(summary.portal) && (
         <div className="pv-portal__min">
-          <span>
-            <span className="muted">Minimum</span> <span className="mono">{summary.min_commit || "none"}</span>
+          <span className="muted">
+            Minimum <span className="mono">{summary.min_commit || "none"}</span>
           </span>
           <Button size="sm" variant="ghost" icon="edit" onClick={onEditMinimum}>
             Edit
@@ -64,6 +124,43 @@ function PortalCard({ summary, release, active, onSelect, onEditMinimum }) {
         </div>
       )}
     </div>
+  );
+}
+
+// The details the table leaves out: IP, browser, device and times.
+function SessionDetails({ row, onClose }) {
+  const items = [
+    ["Using", `${usingOf(row.portal).using}${row.platform ? ` · ${PLATFORMS[row.platform] ?? row.platform}` : ""}`],
+    ["Device", row.device_id],
+    ["IP", row.client_ip],
+    ["Browser / app", row.user_agent],
+    ["Running", row.commit],
+    ["Built", row.build_time && formatIst(row.build_time)],
+    ["Latest", row.latest_commit],
+    ["Minimum version", isAppPortal(row.portal) ? row.min_version : null],
+    ["On this build since", row.on_build_since && `${formatIst(row.on_build_since)} (${ago(row.on_build_since)})`],
+    ["First seen", row.first_seen && formatIst(row.first_seen)],
+    ["Last seen", row.last_seen && formatIst(row.last_seen)],
+    ["Last heartbeat", row.last_heartbeat && formatIst(row.last_heartbeat)],
+  ];
+  return (
+    <Modal
+      title={row.user_name || "Session"}
+      subtitle={`${kindLabel(row.user_kind)} · ${row.inst_profile_name || "—"}`}
+      onClose={onClose}
+      width={560}
+    >
+      <dl className="pv-details">
+        {items
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k} className="pv-details__row">
+              <dt>{k}</dt>
+              <dd className={k === "Browser / app" || k === "Using" ? "" : "mono"}>{v}</dd>
+            </div>
+          ))}
+      </dl>
+    </Modal>
   );
 }
 
@@ -81,10 +178,12 @@ export function PortalVersionsPage() {
   const [releases, setReleases] = useState({});
   const [minimums, setMinimums] = useState({});
   const [releaseTick, setReleaseTick] = useState(0);
-  const [confirm, setConfirm] = useState(null); // { body, count, user? }
+  const [confirm, setConfirm] = useState(null); // { body, user?, count?, portal }
+  const [note, setNote] = useState("");
   const [sending, setSending] = useState(false);
   const [grace, setGrace] = useState(DEFAULT_GRACE);
   const [editing, setEditing] = useState(null); // a portal
+  const [details, setDetails] = useState(null); // a row
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
@@ -111,8 +210,9 @@ export function PortalVersionsPage() {
 
   useEffect(() => {
     let cancelled = false;
+    const backendTab = TABS.find((t) => t.key === tab)?.tab ?? "ALL";
     buildService
-      .listSessions({ ...filters, tab: tab.toUpperCase(), page, limit: LIMIT })
+      .listSessions({ ...filters, tab: backendTab, page, limit: LIMIT })
       .then((data) => {
         if (cancelled) return;
         setResult(data);
@@ -128,20 +228,21 @@ export function PortalVersionsPage() {
   // Each tab's count for the same filters: one row is enough to read its total.
   useEffect(() => {
     let cancelled = false;
-    Promise.all(TABS.map((t) => buildService.listSessions({ ...filters, tab: t, page: 1, limit: 1 })))
-      .then((all) => !cancelled && setCounts(Object.fromEntries(all.map((r, i) => [TABS[i].toLowerCase(), r.total ?? 0]))))
+    Promise.all(TABS.map((t) => buildService.listSessions({ ...filters, tab: t.tab, page: 1, limit: 1 })))
+      .then((all) => !cancelled && setCounts(Object.fromEntries(all.map((r, i) => [TABS[i].key, r.total ?? 0]))))
       .catch(() => !cancelled && setCounts(null));
     return () => {
       cancelled = true;
     };
   }, [filters, tick]);
 
-  // Releases (for deploy times and the minimum picker) and the minimums' history: on open, Reload and after a save.
+  // Web releases (deploy times, the minimum picker) and the minimums: on open, Reload and after a save.
   useEffect(() => {
     let cancelled = false;
     const web = PORTALS.filter((p) => p.web);
-    Promise.all(web.map((p) => buildService.listReleases(p.value).catch(() => [])))
-      .then((lists) => !cancelled && setReleases(Object.fromEntries(lists.map((l, i) => [web[i].value, l]))));
+    Promise.all(web.map((p) => buildService.listReleases(p.value).catch(() => []))).then(
+      (lists) => !cancelled && setReleases(Object.fromEntries(lists.map((l, i) => [web[i].value, l])))
+    );
     buildService
       .getMinimums()
       .then((rows) => !cancelled && setMinimums(Object.fromEntries(rows.map((m) => [m.portal, m]))))
@@ -172,14 +273,21 @@ export function PortalVersionsPage() {
     const byPortal = Object.fromEntries((result?.summary ?? []).map((s) => [s.portal, s]));
     return PORTALS.map((p) => byPortal[p.value] ?? { portal: p.value });
   }, [result]);
-  const outdatedHere = portal ? (summaries.find((s) => s.portal === portal)?.outdated ?? 0) : 0;
+  const behindHere = portal ? Number(summaries.find((s) => s.portal === portal)?.outdated) || 0 : 0;
 
-  const sendForce = async () => {
+  const openConfirm = (next) => {
+    setNote("");
+    setConfirm(next);
+  };
+
+  const sendUpdate = async () => {
     setSending(true);
     try {
-      const res = await buildService.forceUpdate(confirm.body);
+      const message = note.trim();
+      // message: shown on the user's notice once the backend passes it on; ignored until then.
+      const res = await buildService.forceUpdate({ ...confirm.body, ...(message ? { message } : {}) });
       if (Number.isFinite(Number(res.grace_seconds))) setGrace(Number(res.grace_seconds));
-      showNotice(res.message);
+      showNotice(Number.isFinite(Number(res.reached)) ? `Update sent to ${plural(Number(res.reached), "user")}` : res.message);
       setConfirm(null);
       setTick((t) => t + 1);
     } catch {
@@ -189,105 +297,66 @@ export function PortalVersionsPage() {
     }
   };
 
-  const forceRow = useCallback(
-    (row) => setConfirm({ body: { session_ids: [row.session_id] }, count: 1, user: row.user_name, portal: row.portal }),
-    []
-  );
-
   const columns = [
     {
       key: "user_name",
       label: "User",
       render: (r) => (
-        <span className="pv-user">
-          <span>{r.user_name || "—"}</span>
-          {r.user_kind && <span className="cell-sub">{r.user_kind}</span>}
-        </span>
+        <button type="button" className="pv-user" onClick={() => setDetails(r)} title="Show IP, device and times">
+          <b>{r.user_name || "—"}</b>
+          {r.user_kind && <span className="cell-sub">{kindLabel(r.user_kind)}</span>}
+        </button>
       ),
     },
     { key: "inst_profile_name", label: "Institution", render: (r) => r.inst_profile_name || "—" },
-    {
-      key: "client_ip",
-      label: "IP",
-      render: (r) => (
-        <span className="mono nowrap" title={r.user_agent || undefined}>
-          {r.client_ip || "—"}
-        </span>
-      ),
-    },
-    { key: "portal", label: "Portal", render: (r) => portalLabel(r.portal) },
-    { key: "platform", label: "Platform", render: (r) => PLATFORMS[r.platform] ?? (r.platform || "—") },
-    {
-      key: "device_id",
-      label: "Device",
-      render: (r) =>
-        r.device_id ? (
-          <span className="mono pv-device" title={r.device_id}>
-            {r.device_id}
-          </span>
-        ) : (
-          "—"
-        ),
-    },
+    { key: "portal", label: "Using", render: (r) => <Using row={r} /> },
     {
       key: "commit",
-      label: "Build",
-      render: (r) =>
-        r.commit ? (
-          <span className="mono" title={r.build_time ? `Built ${formatIst(r.build_time)}` : "Build time not sent"}>
-            {r.commit}
-          </span>
-        ) : (
-          "—"
-        ),
-    },
-    {
-      key: "min_version",
-      label: "Minimum version",
-      render: (r) => (isAppPortal(r.portal) && r.min_version ? <span className="mono">{r.min_version}</span> : "—"),
-    },
-    { key: "build_status", label: "Status", render: (r) => <BuildStatus row={r} /> },
-    {
-      key: "builds_behind",
-      label: "Behind by",
-      render: (r) => (isWebPortal(r.portal) && r.builds_behind > 0 ? plural(r.builds_behind, "build") : "—"),
-    },
-    {
-      key: "on_build_since",
-      label: "On this build since",
+      label: "Running",
       render: (r) => (
-        <span className="nowrap" title={r.on_build_since ? formatIst(r.on_build_since) : undefined}>
-          {timeSince(r.on_build_since, now)}
+        <span className="pv-running" title={r.build_time ? `Built ${formatIst(r.build_time)}` : undefined}>
+          <span className="mono">{r.commit || "—"}</span>
+          {r.latest_commit && r.latest_commit !== r.commit && (
+            <span className="cell-sub">
+              latest: <span className="mono">{r.latest_commit}</span>
+            </span>
+          )}
         </span>
       ),
     },
-    {
-      key: "last_seen",
-      label: "Last seen",
-      render: (r) => (
-        <span className="nowrap" title={r.last_seen ? formatIst(r.last_seen) : undefined}>
-          {ago(r.last_seen, now)}
-        </span>
-      ),
-    },
+    { key: "build_status", label: "How far behind", render: (r) => <Standing row={r} /> },
+    { key: "last_seen", label: "Active", render: (r) => <Activity row={r} now={now} /> },
   ];
 
-  // Only rows the backend allows (never LATEST, never POS) get the button.
   const rowActions = (row) =>
     row.actions?.includes("FORCE_UPDATE") ? (
-      <IconButton icon="refresh" label="Force update: reload this user's tabs on the newest build" onClick={() => forceRow(row)} />
+      <Button
+        size="sm"
+        variant="secondary"
+        icon="refresh"
+        onClick={() => openConfirm({ body: { session_ids: [row.session_id] }, user: row.user_name, portal: row.portal })}
+      >
+        Send update
+      </Button>
     ) : null;
 
   const total = result?.total ?? 0;
   const filtered = Boolean(portal || inst || search);
   const editingPortal = editing && summaries.find((s) => s.portal === editing);
+  const bulkWhy = !portal
+    ? "Choose a portal first"
+    : portal === "POS"
+      ? "POS terminals can't be sent an update"
+      : behindHere === 0
+        ? `Nobody on ${portalLabel(portal)} is behind`
+        : undefined;
 
   return (
     <div className="page">
       <PageHeader
         eyebrow="System"
         title="Portal Versions"
-        subtitle="Which build every signed-in portal tab is running, from the last 24 hours. Refreshes every 30 seconds."
+        subtitle="Shows every signed-in user's portal or app and the build they're running. Users on an old build may see bugs that are already fixed: ask them to reload, or send them an update."
         actions={
           <Button variant="secondary" icon="refresh" onClick={reload}>
             Reload
@@ -311,25 +380,41 @@ export function PortalVersionsPage() {
       </div>
 
       <div className="pv-toolbar">
-        <StatusFilterTabs filter={tab} onChange={changeTab} counts={counts ?? { all: 0, outdated: 0, latest: 0, idle: 0 }} />
-        <span
-          title={
-            !portal ? "Choose a portal first" : portal === "POS" ? "POS terminals can't be forced to update" : outdatedHere === 0 ? `No outdated tabs on ${portalLabel(portal)}` : undefined
-          }
-        >
+        <StatusFilterTabs
+          filter={tab}
+          onChange={changeTab}
+          labels={TAB_LABELS}
+          counts={counts ?? Object.fromEntries(TABS.map((t) => [t.key, 0]))}
+        />
+        <span title={bulkWhy}>
           <Button
             icon="refresh"
-            disabled={!portal || portal === "POS" || outdatedHere === 0}
-            onClick={() => setConfirm({ body: { portal, scope: "OUTDATED" }, count: outdatedHere, portal })}
+            disabled={Boolean(bulkWhy)}
+            onClick={() => openConfirm({ body: { portal, scope: "OUTDATED" }, count: behindHere, portal })}
           >
-            Force update all outdated
+            Send update to everyone behind
           </Button>
         </span>
       </div>
 
+      <ul className="pv-legend" aria-label="What the badges mean">
+        {LEGEND.map((l) => (
+          <li key={l.label}>
+            <TonePill tone={l.tone}>{l.label}</TonePill>
+            <span>{l.text}</span>
+          </li>
+        ))}
+      </ul>
+
       <div className="filter-bar">
         <TableSearchBar value={query} onChange={setQuery} placeholder="Search by user or IP…" />
-        <Select label="Portal" placeholder="All portals" value={portal} onChange={(e) => changePortal(e.target.value)} options={PORTALS} />
+        <Select
+          label="Portal"
+          placeholder="All portals and apps"
+          value={portal}
+          onChange={(e) => changePortal(e.target.value)}
+          options={PORTALS}
+        />
         <InstitutionFilter asField value={inst} onChange={changeInst} />
         {filtered && (
           <Button
@@ -353,8 +438,13 @@ export function PortalVersionsPage() {
         rows={result?.items}
         actions={rowActions}
         isLoading={result === null}
-        density="compact"
-        emptyMessage={filtered || tab !== "all" ? "No tabs match these filters." : "No portal tabs in the last 24 hours."}
+        emptyMessage={
+          search || inst || tab !== "all"
+            ? "Nobody matches these filters right now."
+            : portal
+              ? "Nobody is signed in on this portal right now."
+              : "Nobody is signed in right now."
+        }
         page={page}
         onPageChange={setPage}
         pagination={{ totalRecords: total, totalPages: Math.ceil(total / LIMIT), currentPage: page, limit: LIMIT }}
@@ -362,27 +452,48 @@ export function PortalVersionsPage() {
 
       {confirm && (
         <Modal
-          title={`Force ${plural(confirm.count, "session")} to reload?`}
+          title="Send update?"
           onClose={() => !sending && setConfirm(null)}
+          width={520}
           footer={
             <>
               <Button variant="secondary" onClick={() => setConfirm(null)} disabled={sending}>
                 Cancel
               </Button>
-              <Button onClick={sendForce} loading={sending}>
-                Force update
+              <Button onClick={sendUpdate} loading={sending}>
+                Send update
               </Button>
             </>
           }
         >
-          <p>
-            Unsaved work in those tabs will be lost after {grace} seconds.
-            {confirm.user
-              ? ` This reaches every open tab of ${confirm.user} on ${portalLabel(confirm.portal)}, not only this one.`
-              : ` Every outdated tab on ${portalLabel(confirm.portal)} reloads on the newest build.`}
-          </p>
+          <div className="pv-modal">
+            <p className="pv-confirm">
+              {confirm.user ? (
+                <>
+                  <b>{confirm.user}</b> on <b>{portalLabel(confirm.portal)}</b> will get a notice:{" "}
+                </>
+              ) : (
+                <>
+                  <b>{plural(confirm.count, "user")}</b> on <b>{portalLabel(confirm.portal)}</b> will get this notice:{" "}
+                </>
+              )}
+              <i>
+                A new version is available.{" "}
+                {isAppPortal(confirm.portal) ? "Please update the app." : `The page will reload in ${grace} seconds.`}
+              </i>
+            </p>
+            <TextField
+              label="Message to the user (optional)"
+              placeholder="e.g. Please reload to get the KYC fix"
+              maxLength={200}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </div>
         </Modal>
       )}
+
+      {details && <SessionDetails row={details} onClose={() => setDetails(null)} />}
 
       {editingPortal && (
         <MinimumBuildModal

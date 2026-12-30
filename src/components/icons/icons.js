@@ -4,6 +4,9 @@
  * [cx, cy, r] and `rect` is [x, y, width, height, radius].
  */
 export const ICONS = {
+  monitor: [{ rect: [2, 4, 20, 13, 2] }, "M8 21h8M12 17v4"],
+  smartphone: [{ rect: [6, 2, 12, 20, 2.5] }, "M11 18h2"],
+  receipt: ["M5 2h14v20l-2.5-1.5L14 22l-2-1.5L10 22l-2.5-1.5L5 22V2Z", "M9 7h6M9 11h6M9 15h4"],
   dashboard: [{ rect: [3, 3, 7, 9, 1.5] }, { rect: [14, 3, 7, 5, 1.5] }, { rect: [14, 12, 7, 9, 1.5] }, { rect: [3, 16, 7, 5, 1.5] }],
   database: [
     "M4 6c0-1.66 3.58-3 8-3s8 1.34 8 3-3.58 3-8 3-8-1.34-8-3Z",

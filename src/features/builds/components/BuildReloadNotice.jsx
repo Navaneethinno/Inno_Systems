@@ -50,7 +50,7 @@ export function BuildReloadNotice() {
     if (message?.action !== "build.force_update") return;
     const data = parse(message.data);
     if (data.portal && data.portal !== PORTAL) return;
-    requestReload({ seconds: Number(data.grace_seconds) });
+    requestReload({ seconds: Number(data.grace_seconds), message: data.message });
   }, []);
   useLiveList(API.LIVE.BUILD, onLive);
 
@@ -69,10 +69,10 @@ export function BuildReloadNotice() {
   return (
     <div className="build-reload" role="alertdialog" aria-live="assertive" aria-label="Update required">
       <div className="build-reload__body">
-        <strong className="build-reload__title">A new version of Inno System is ready</strong>
+        <strong className="build-reload__title">A new version is available</strong>
         <span className="build-reload__text">
-          {reload.message ? `${reload.message} ` : "Save anything you're typing. "}
-          This page reloads in <b>{Math.max(0, reload.left)}s</b>.
+          {reload.message && `${reload.message} `}
+          Reloading in <b>{Math.max(0, reload.left)} s</b>.
         </span>
       </div>
       <Button size="sm" icon="refresh" onClick={() => window.location.reload()}>
