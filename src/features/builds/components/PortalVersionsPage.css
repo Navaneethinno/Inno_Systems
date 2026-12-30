@@ -1,7 +1,7 @@
 /* Portal Versions: one card per portal, then the tabs and the list. */
 .pv-portals {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(158px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(158px, 1fr));
   gap: var(--space-3);
 }
 
