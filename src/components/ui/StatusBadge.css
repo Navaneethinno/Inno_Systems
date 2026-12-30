@@ -63,3 +63,11 @@
     opacity: 0.35;
   }
 }
+
+/* Red, outlined only: a warning that's about missing information (e.g. a tab
+   that sends no build), not a failure. */
+.dt__status--rejected-outline {
+  color: var(--color-danger-text);
+  background: transparent;
+  border-color: var(--color-danger-border);
+}

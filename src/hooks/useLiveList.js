@@ -43,9 +43,10 @@ export function useLiveList(path, onChanged) {
     let hasConnectedBefore = false;
     let debounceTimer;
 
-    const notify = () => {
+    // onChanged gets the last message of the burst (none after a reconnect).
+    const notify = (message) => {
       clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => onChangedRef.current?.(), DEBOUNCE_MS);
+      debounceTimer = setTimeout(() => onChangedRef.current?.(message), DEBOUNCE_MS);
     };
 
     const clearTimers = () => {
@@ -97,7 +98,7 @@ export function useLiveList(path, onChanged) {
             if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "ping" }));
           }, PING_INTERVAL_MS);
         } else if (message.type === "changed") {
-          notify();
+          notify(message);
         } else if (message.type === "auth_error") {
           stopped = true;
           clearTimers();

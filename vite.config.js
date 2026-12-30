@@ -18,5 +18,7 @@ export default defineConfig({
   plugins: [react()],
   define: {
     __BUILD_COMMIT__: JSON.stringify(buildCommit()),
+    // When this bundle was built, sent with the commit in X-App-Build (Portal Versions).
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
 })

@@ -4,6 +4,7 @@ import { tokenStore } from "../lib/tokenStore";
 import { extractOne } from "../lib/extractList";
 import { envelopeRefused, sealFields } from "../lib/credentialSeal";
 import { API, resolveApiPath } from "./endpoints";
+import { appBuildHeader, requestReload } from "../lib/appBuild";
 
 export const API_ERROR_EVENT = "api-error";
 
@@ -32,6 +33,9 @@ export const httpClient = axios.create({
 
 httpClient.interceptors.request.use(async (config) => {
   config.url = resolveApiPath(config.url);
+  // Which build this tab runs, for Portal Versions.
+  const build = appBuildHeader();
+  if (build) config.headers["X-App-Build"] = build;
   // Credentials are sealed afresh on every send, a retry included, so the
   // plain body is kept aside on the request config.
   if (config._plain === undefined) config._plain = config.data;
@@ -110,6 +114,13 @@ httpClient.interceptors.response.use(
       } finally {
         isRefreshing = false;
       }
+    }
+
+    // This build is older than the minimum set in Portal Versions: every call
+    // is refused until the tab reloads.
+    if (error.response?.status === 426 && error.response.data?.update_required) {
+      requestReload({ message: error.response.data.message });
+      return Promise.reject({ message: error.response.data.message, status: 426, code: "UPDATE_REQUIRED" });
     }
 
     return Promise.reject(normalizeError(error));

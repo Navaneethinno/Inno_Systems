@@ -17,6 +17,7 @@ export const env = {
   appVersion: version,
   // Injected by vite.config.js; empty when git wasn't available at build time.
   buildCommit: typeof __BUILD_COMMIT__ === "string" ? __BUILD_COMMIT__ : "",
+  buildTime: typeof __BUILD_TIME__ === "string" ? __BUILD_TIME__ : "",
   tokenStorageKey: "innovitegra_access_token",
   refreshStorageKey: "innovitegra_refresh_token",
   userStorageKey: "innovitegra_user",

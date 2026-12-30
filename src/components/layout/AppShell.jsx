@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar/Sidebar";
 import { Topbar } from "./Topbar";
 import { PageLoader } from "./PageLoader";
 import { CommandPalette } from "./CommandPalette/CommandPalette";
+import { BuildReloadNotice } from "../../features/builds/components/BuildReloadNotice";
 import "./AppShell.css";
 
 export function AppShell() {
@@ -42,6 +43,7 @@ function ShellLayout() {
         </main>
       </div>
       <CommandPalette />
+      <BuildReloadNotice />
     </div>
   );
 }

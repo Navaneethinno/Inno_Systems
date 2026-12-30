@@ -27,6 +27,7 @@ export const SHELL_ROUTES = [
   { path: "/system/key-custody", Component: lazyPage(() => import("../features/keys/components/KeyCustodyPage"), "KeyCustodyPage") },
   { path: "/system/access", Component: lazyPage(() => import("../features/access/components/AccessPolicyPage"), "AccessPolicyPage") },
   { path: "/system/usage", Component: lazyPage(() => import("../features/usage/components/UsagePage"), "UsagePage") },
+  { path: "/system/portal-versions", Component: lazyPage(() => import("../features/builds/components/PortalVersionsPage"), "PortalVersionsPage") },
   { path: "/system/monitor", Component: lazyPage(() => import("../features/monitor/components/PlatformMonitorPage"), "PlatformMonitorPage") },
   { path: "/aml/watchlists", Component: lazyPage(() => import("../features/aml/components/WatchlistsPage"), "WatchlistsPage") },
   { path: "/aml/jobs", Component: lazyPage(() => import("../features/aml/components/BackgroundJobsPage"), "BackgroundJobsPage") },

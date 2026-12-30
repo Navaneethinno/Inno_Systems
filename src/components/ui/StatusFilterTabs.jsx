@@ -1,7 +1,7 @@
 import "./StatusFilterTabs.css";
 
-const LABELS = { all: "All", active: "Active", pending: "Pending", inactive: "Inactive", grey: "Grey list", black: "Black list" };
-const TONES = { active: "active", pending: "pending" };
+const LABELS = { all: "All", active: "Active", pending: "Pending", inactive: "Inactive", grey: "Grey list", black: "Black list", outdated: "Outdated", latest: "Latest", idle: "Idle" };
+const TONES = { active: "active", pending: "pending", latest: "active", outdated: "pending" };
 
 /**
  * All / Active / Pending tabs, each with its count. `counts` ({ all, active,

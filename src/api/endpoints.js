@@ -107,7 +107,20 @@ export const API = {
 
   // Live-update channels (useLiveList): the REST resource path without its
   // leading slash; wsUrl.js appends "/live".
+  // Portal Versions: which build every signed-in portal tab runs (System user only).
+  BUILD: {
+    SESSION_LIST: "/system/build/session_list",
+    FORCE_UPDATE: "/system/build/force_update",
+    RELEASE_LIST: "/system/build/release_list",
+    MIN_GET: "/system/build/min_get",
+    MIN_SAVE: "/system/build/min_save",
+    // This console's own tab: still open, every 2 minutes.
+    HEARTBEAT: "/build/heartbeat",
+  },
+
   LIVE: {
+    // This console's own channel for build.force_update (/config/build/live).
+    BUILD: "build",
     master: (type) => `master/${type}`,
     USER: "user",
     PROFILE: "user/profile",

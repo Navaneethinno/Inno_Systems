@@ -95,3 +95,12 @@
     right: 16px;
   }
 }
+
+.toaster__item--success .toaster__icon {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.toaster__item--success .toaster__timer {
+  background: var(--color-success-solid, var(--color-success-text));
+}

@@ -14,8 +14,8 @@ export function StatusBadge({ active }) {
 }
 
 /**
- * A status pill in one of the tones (active | pending | rejected | draft |
- * inactive) with any label — for states that aren't a plain Active/Inactive
+ * A status pill in one of the tones (active | pending | rejected |
+ * rejected-outline | draft | inactive) with any label — for states that aren't a plain Active/Inactive
  * (job runs, severities, expiry states).
  */
 export function TonePill({ tone = "inactive", children }) {

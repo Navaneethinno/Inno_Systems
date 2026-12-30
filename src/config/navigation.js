@@ -58,6 +58,7 @@ export const NAVIGATION = [
       })),
       { label: "Key Custody", path: "/system/key-custody", icon: "key" },
       { label: "Platform Monitor", path: "/system/monitor", icon: "activity" },
+      { label: "Portal Versions", path: "/system/portal-versions", icon: "layers" },
       { label: "Usage", path: "/system/usage", icon: "compass" },
       { label: "Access by Location", path: "/system/access", icon: "globe" },
     ],
