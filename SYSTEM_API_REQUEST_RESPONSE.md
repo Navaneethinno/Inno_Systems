@@ -48,7 +48,7 @@ Auth: HTTP Basic `<gateway user>` / `<gateway password>` (separate from the bear
       "updated_username": "System",
       "updated_time": "2026-09-04T20:37:19.113541+04:30",
       "deauth_narration": "Undefined",
-      "audit_key": "Undefined",
+      "audit_key": "<audit_key>",
       "is_system": true
     },
     "user_session_info": {
@@ -551,7 +551,7 @@ Creates a `urmg.profile` (role) with its menu/action assignments in one call.
     "updated_username": "System",
     "updated_time": "2026-09-04T22:16:54Z",
     "deauth_narration": "UNDEFINED",
-    "audit_key": "17885440148718604351269960914240"
+    "audit_key": "<audit_key>"
   }
 }
 ```
@@ -602,7 +602,7 @@ Assigns a `master.module` to an institution.
     "updated_username": "System",
     "updated_time": "2026-09-04T21:51:19Z",
     "deauth_narration": "UNDEFINED",
-    "audit_key": "XRdJ4nSj4lTJNcwIm8oFXifSlkl1DXJn"
+    "audit_key": "<audit_key>"
   }
 }
 ```

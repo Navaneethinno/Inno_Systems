@@ -106,14 +106,14 @@ Response — trimmed, the two tokens are long:
         "updated_userid": 1,
         "updated_time": "2026-09-06T11:51:02.395362+04:30",
         "deauth_narration": "Undefined",
-        "audit_key": "SYSTEM-BOOTSTRAP-USER-1",
+        "audit_key": "<audit_key>",
         "is_system": true
       },
       "user_session_info": {
         "user_id": 1,
         "last_login": "2026-09-06T22:52:53Z",
-        "jwt_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
-        "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+        "jwt_token": "<jwt_token>",
+        "refresh_token": "<refresh_token>",
         "status": 1
       },
       "full_access": true
@@ -152,8 +152,8 @@ Body is empty: `{}`
     {
       "user_id": 1,
       "last_login": "0001-01-01T00:00:00Z",
-      "jwt_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
-      "refresh_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9....",
+      "jwt_token": "<jwt_token>",
+      "refresh_token": "<refresh_token>",
       "status": 1
     }
   ],
@@ -366,7 +366,7 @@ The response returns the whole record. The tail of it:
   "updated_userid": 1,
   "updated_time": "2026-09-06T22:52:53Z",
   "deauth_narration": "UNDEFINED",
-  "audit_key": "17887189735777607904488774044380"
+  "audit_key": "<audit_key>"
 }
 ```
 
@@ -424,7 +424,7 @@ optional, as the second entry shows.
     "updated_userid": 1,
     "updated_time": "2026-09-06T22:52:53Z",
     "deauth_narration": "UNDEFINED",
-    "audit_key": "6e2bSr4KS5BcfvyxwlxuGaIWjd4AfG3C"
+    "audit_key": "<audit_key>"
   },
   {
     "id": 11,
@@ -486,7 +486,7 @@ and Edit; on menu 2 you may Add and View.
     "updated_userid": 1,
     "updated_time": "2026-09-06T22:52:53Z",
     "deauth_narration": "UNDEFINED",
-    "audit_key": "1788718973694c58eb2e1e331c565624",
+    "audit_key": "<audit_key>",
     "audit_action": "SELF",
     "menu_actions": [
       { "menu_id": 1, "actions": [1, 2, 3] },
@@ -563,7 +563,7 @@ one that is missing.
     "updated_userid": 1,
     "updated_time": "2026-09-06T22:52:53.795527872+04:30",
     "deauth_narration": "UNDEFINED",
-    "audit_key": "1788718973795a6c1e4d8eedcaf15987",
+    "audit_key": "<audit_key>",
     "is_system": false
   }
 ]
